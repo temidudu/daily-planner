@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Daily Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .time-block {
+            transition: all 0.2s ease;
+        }
+        .time-block:hover {
+            transform: translateX(2px);
+        }
+        .time-block.occupied {
+            border-left: 4px solid;
+        }
+        
+        /* Dark mode styles */
+        .dark {
+            background-color: #1a202c;
+            color: #e2e8f0;
+        }
+        .dark .bg-white {
+            background-color: #2d3748;
+        }
+        .dark .bg-gray-50 {
+            background-color: #1a202c;
+        }
+        .dark .text-gray-800,
+        .dark .text-gray-700 {
+            color: #e2e8f0;
+        }
+        .dark .text-gray-600 {
+            color: #cbd5e0;
+        }
+        .dark .text-gray-400 {
+            color: #a0aec0;
+        }
+        .dark .border {
+            border-color: #4a5568;
+        }
+        .dark input,
+        .dark textarea,
+        .dark select {
+            background-color: #374151;
+            color: #e2e8f0;
+            border-color: #4a5568;
+        }
+        
+        /* Print styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+            }
+            .print-break {
+                page-break-after: always;
+            }
+        }
+        
+        /* Pomodoro timer */
+        .timer-display {
+            font-family: 'Courier New', monospace;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        
+        /* Habit tracker */
+        .habit-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .habit-dot:hover {
+            transform: scale(1.2);
+        }
+        .habit-dot.completed {
+            background-color: #10b981;
+        }
+        .habit-dot.incomplete {
+            background-color: #e5e7eb;
+        }
+    </style>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body class="bg-gray-50 min-h-screen transition-colors duration-200">
+    <div class="max-w-7xl mx-auto p-6">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6 no-print">
+            <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
+                <h1 class="text-3xl font-bold text-gray-800">Ultimate Daily Planner</h1>
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="toggleTheme()" class="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800" title="Toggle Dark Mode">
+                        🌓 Theme
+                    </button>
+                    <button onclick="openPomodoroTimer()" class="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600" title="Pomodoro Timer">
+                        ⏱️ Timer
+                    </button>
+                    <button onclick="printPlanner()" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600" title="Print">
+                        🖨️ Print
+                    </button>
+                    <button onclick="toggleView()" class="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600" id="viewToggle">
+                        📅 Weekly
+                    </button>
+                    <button onclick="changeDay(-1)" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">← Previous</button>
+                    <button onclick="changeDay(0)" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Today</button>
+                    <button onclick="changeDay(1)" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300">Next →</button>
+                </div>
+            </div>
+            <div class="text-xl text-gray-600" id="currentDate"></div>
+        </div>
+
+        <!-- Category Legend -->
+        <div class="bg-white rounded-lg shadow-md p-4 mb-6 no-print">
+            <h3 class="font-semibold mb-2 text-gray-700">Categories:</h3>
+            <div class="flex flex-wrap gap-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-blue-500"></div>
+                    <span class="text-sm">Work</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-green-500"></div>
+                    <span class="text-sm">Personal</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-purple-500"></div>
+                    <span class="text-sm">Exercise</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-orange-500"></div>
+                    <span class="text-sm">Meeting</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-pink-500"></div>
+                    <span class="text-sm">Break</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded bg-yellow-500"></div>
+                    <span class="text-sm">Family Time</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid: 3 Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            
+            <!-- LEFT COLUMN: Daily Intentions & Priorities -->
+            <div class="space-y-6">
+                
+                <!-- Top 3 Priorities -->
+                <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3 flex items-center gap-2">
+                        🎯 Top 3 Priorities
+                    </h2>
+                    <div class="space-y-3">
+                        <input 
+                            type="text" 
+                            id="priority1"
+                            placeholder="1. Most important task today..."
+                            class="w-full p-3 border-2 border-red-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 font-semibold"
+                            onchange="savePriority(1)"
+                        >
+                        <input 
+                            type="text" 
+                            id="priority2"
+                            placeholder="2. Second priority..."
+                            class="w-full p-3 border-2 border-orange-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 font-semibold"
+                            onchange="savePriority(2)"
+                        >
+                        <input 
+                            type="text" 
+                            id="priority3"
+                            placeholder="3. Third priority..."
+                            class="w-full p-3 border-2 border-yellow-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 font-semibold"
+                            onchange="savePriority(3)"
+                        >
+                    </div>
+                </div>
+
+                <!-- Habit Tracker -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3 flex items-center gap-2">
+                        📊 Daily Habits
+                    </h2>
+                    <div id="habitTracker" class="space-y-3"></div>
+                    <button 
+                        onclick="addHabit()" 
+                        class="mt-3 w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 text-sm"
+                    >
+                        + Add Habit
+                    </button>
+                </div>
+
+                <!-- Gratitude Section -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3 flex items-center gap-2">
+                        🙏 Gratitude
+                    </h2>
+                    <textarea 
+                        id="gratitude" 
+                        placeholder="What are you grateful for today?"
+                        class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500"
+                        rows="4"
+                        onchange="saveSection('gratitude')"
+                    ></textarea>
+                </div>
+
+                <!-- Affirmations Section -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3 flex items-center gap-2">
+                        ✨ Affirmations
+                    </h2>
+                    <textarea 
+                        id="affirmations" 
+                        placeholder="Today's positive affirmations..."
+                        class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        rows="4"
+                        onchange="saveSection('affirmations')"
+                    ></textarea>
+                </div>
+
+                <!-- To-Do List Section -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-3 flex items-center gap-2">
+                        ✅ Today's To-Do List
+                    </h2>
+                    <div id="todoList" class="space-y-2"></div>
+                    <button 
+                        onclick="addTodoItem()" 
+                        class="mt-3 w-full py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-sm"
+                    >
+                        + Add Task
+                    </button>
+                </div>
+            </div>
+
+            <!-- MIDDLE COLUMN: Daily Schedule -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Daily View -->
+                <div id="dailyView" class="bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-gray-700">Daily Schedule</h2>
+                        <div class="text-sm text-gray-600" id="dailyStats"></div>
+                    </div>
+                    <div id="timeBlocks" class="space-y-1 max-h-[800px] overflow-y-auto pr-2"></div>
+                </div>
+
+                <!-- Weekly View -->
+                <div id="weeklyView" class="hidden bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4">Weekly Overview</h2>
+                    <div id="weekGrid" class="grid grid-cols-7 gap-2"></div>
+                </div>
+
+                <!-- Weekly Review Section -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4">📈 Weekly Review</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">✅ What went well this week?</label>
+                            <textarea 
+                                id="weeklyWins" 
+                                placeholder="Celebrate your wins..."
+                                class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500"
+                                rows="3"
+                                onchange="saveWeeklyReview('wins')"
+                            ></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">🔄 What could be improved?</label>
+                            <textarea 
+                                id="weeklyImprove" 
+                                placeholder="Areas for growth..."
+                                class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                rows="3"
+                                onchange="saveWeeklyReview('improve')"
+                            ></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">🎯 Next week's focus?</label>
+                            <textarea 
+                                id="weeklyFocus" 
+                                placeholder="What's the priority..."
+                                class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                rows="3"
+                                onchange="saveWeeklyReview('focus')"
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Notes Section -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4">📝 Daily Notes</h2>
+                    <textarea 
+                        id="dailyNotes" 
+                        placeholder="Add notes for today..."
+                        class="w-full p-4 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        rows="6"
+                        onchange="saveNotes()"
+                    ></textarea>
+                </div>
+
+                <!-- Evening Reflection -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4">🌙 Evening Reflection</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Rate your day (1-10)</label>
+                            <input 
+                                type="range" 
+                                id="dayRating" 
+                                min="1" 
+                                max="10" 
+                                value="5"
+                                class="w-full"
+                                onchange="saveDayRating()"
+                            >
+                            <div class="flex justify-between text-sm text-gray-600">
+                                <span>1 - Poor</span>
+                                <span id="ratingValue" class="font-bold">5</span>
+                                <span>10 - Excellent</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">💪 Today's wins</label>
+                            <textarea 
+                                id="todayWins" 
+                                placeholder="What went well today..."
+                                class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-green-500"
+                                rows="3"
+                                onchange="saveReflection('wins')"
+                            ></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">📚 Lessons learned</label>
+                            <textarea 
+                                id="todayLessons" 
+                                placeholder="What did you learn..."
+                                class="w-full p-3 border rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                rows="3"
+                                onchange="saveReflection('lessons')"
+                            ></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pomodoro Timer Modal -->
+    <div id="pomodoroModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">⏱️ Pomodoro Timer</h2>
+                <button onclick="closePomodoroTimer()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <div class="text-center mb-6">
+                <div class="timer-display text-red-500" id="timerDisplay">25:00</div>
+                <div class="text-sm text-gray-600 mt-2" id="timerStatus">Focus Time</div>
+            </div>
+            <div class="flex gap-2 mb-4">
+                <button onclick="startTimer()" class="flex-1 bg-green-500 text-white px-4 py-3 rounded-lg hover:bg-green-600 font-semibold">Start</button>
+                <button onclick="pauseTimer()" class="flex-1 bg-yellow-500 text-white px-4 py-3 rounded-lg hover:bg-yellow-600 font-semibold">Pause</button>
+                <button onclick="resetTimer()" class="flex-1 bg-red-500 text-white px-4 py-3 rounded-lg hover:bg-red-600 font-semibold">Reset</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-sm">
+                <button onclick="setTimerMode('pomodoro')" class="bg-red-100 px-3 py-2 rounded hover:bg-red-200">Pomodoro (25m)</button>
+                <button onclick="setTimerMode('short')" class="bg-blue-100 px-3 py-2 rounded hover:bg-blue-200">Short Break (5m)</button>
+                <button onclick="setTimerMode('long')" class="bg-green-100 px-3 py-2 rounded hover:bg-green-200">Long Break (15m)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 no-print">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full">
+            <h2 class="text-2xl font-bold mb-4">Add/Edit Event</h2>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Time</label>
+                <input type="text" id="modalTime" readonly class="w-full p-2 border rounded bg-gray-50">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Task</label>
+                <input type="text" id="modalTask" placeholder="Enter task description" class="w-full p-2 border rounded">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Duration (optional)</label>
+                <select id="modalDuration" class="w-full p-2 border rounded" onchange="updateEndTime()">
+                    <option value="1">15 minutes (1 block)</option>
+                    <option value="2">30 minutes (2 blocks)</option>
+                    <option value="4">1 hour (4 blocks)</option>
+                    <option value="8">2 hours (8 blocks)</option>
+                    <option value="12">3 hours (12 blocks)</option>
+                    <option value="16">4 hours (16 blocks)</option>
+                </select>
+                <div class="text-sm text-gray-600 mt-1" id="endTimeDisplay"></div>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Category</label>
+                <select id="modalCategory" class="w-full p-2 border rounded">
+                    <option value="work">Work</option>
+                    <option value="personal">Personal</option>
+                    <option value="exercise">Exercise</option>
+                    <option value="meeting">Meeting</option>
+                    <option value="break">Break</option>
+                    <option value="family">Family Time</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" id="modalRecurring" class="w-4 h-4">
+                    <span class="text-sm font-medium">Repeat daily</span>
+                </label>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="saveEvent()" class="flex-1 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Save</button>
+                <button onclick="deleteEvent()" class="flex-1 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Delete</button>
+                <button onclick="closeModal()" class="flex-1 bg-gray-300 px-4 py-2 rounded hover:bg-gray-400">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentDate = new Date();
+        let selectedTimeSlot = null;
+        let currentView = 'daily';
+        let timerInterval = null;
+        let timerSeconds = 1500; // 25 minutes default
+        let timerMode = 'pomodoro';
+        let timerRunning = false;
+
+        const categoryColors = {
+            work: 'border-blue-500 bg-blue-50',
+            personal: 'border-green-500 bg-green-50',
+            exercise: 'border-purple-500 bg-purple-50',
+            meeting: 'border-orange-500 bg-orange-50',
+            break: 'border-pink-500 bg-pink-50',
+            family: 'border-yellow-500 bg-yellow-50'
+        };
+
+        const defaultHabits = [
+            '💧 Drink 8 glasses of water',
+            '🏃 Exercise 30 minutes',
+            '📖 Read 20 pages',
+            '🧘 Meditate 10 minutes',
+            '🥗 Eat healthy meals'
+        ];
+
+        function initPlanner() {
+            updateDateDisplay();
+            generateTimeBlocks();
+            loadEvents();
+            loadNotes();
+            updateDailyStats();
+            loadSection('gratitude');
+            loadSection('affirmations');
+            loadTodoList();
+            loadPriorities();
+            loadHabits();
+            loadReflections();
+            loadWeeklyReview();
+            loadDayRating();
+            loadTheme();
+            requestNotificationPermission();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            localStorage.setItem('darkMode', isDark);
+        }
+
+        function loadTheme() {
+            const isDark = localStorage.getItem('darkMode') === 'true';
+            if (isDark) {
+                document.body.classList.add('dark');
+            }
+        }
+
+        function printPlanner() {
+            window.print();
+        }
+
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        function showNotification(title, body) {
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(title, {
+                    body: body,
+                    icon: '⏰'
+                });
+            }
+        }
+
+        function updateDateDisplay() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = currentDate.toLocaleDateString('en-US', options);
+        }
+
+        function generateTimeBlocks() {
+            const container = document.getElementById('timeBlocks');
+            container.innerHTML = '';
+            
+            for (let hour = 0; hour < 24; hour++) {
+                for (let minute = 0; minute < 60; minute += 15) {
+                    const timeString = formatTime(hour, minute);
+                    const blockId = `${hour}-${minute}`;
+                    
+                    const block = document.createElement('div');
+                    block.className = 'time-block flex items-center p-3 border-b hover:bg-gray-50 cursor-pointer rounded';
+                    block.setAttribute('data-time', blockId);
+                    block.onclick = () => openModal(hour, minute);
+                    
+                    block.innerHTML = `
+                        <div class="w-24 font-semibold text-gray-600 text-sm">${timeString}</div>
+                        <div class="flex-1 text-gray-400 text-sm" data-task="">Click to add task</div>
+                    `;
+                    
+                    container.appendChild(block);
+                }
+            }
+        }
+
+        function formatTime(hour, minute) {
+            const period = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+            return `${displayHour}:${minute.toString().padStart(2, '0')} ${period}`;
+        }
+
+        function getDateKey() {
+            return currentDate.toISOString().split('T')[0];
+        }
+
+        function getWeekKey() {
+            const startOfWeek = new Date(currentDate);
+            startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
+            return startOfWeek.toISOString().split('T')[0];
+        }
+
+        function loadEvents() {
+            const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+            const recurringEvents = JSON.parse(localStorage.getItem('recurringEvents') || '[]');
+            const dateKey = getDateKey();
+            let todayEvents = events[dateKey] || {};
+
+            // Add recurring events
+            recurringEvents.forEach(event => {
+                if (!todayEvents[event.timeSlot]) {
+                    todayEvents[event.timeSlot] = { ...event, recurring: true };
+                }
+            });
+
+            document.querySelectorAll('.time-block').forEach(block => {
+                const timeId = block.getAttribute('data-time');
+                const taskDiv = block.querySelector('[data-task]');
+                
+                if (todayEvents[timeId]) {
+                    const event = todayEvents[timeId];
+                    taskDiv.textContent = event.task + (event.recurring ? ' 🔄' : '');
+                    block.className = `time-block occupied flex items-center p-3 border-b cursor-pointer rounded ${categoryColors[event.category]}`;
+                } else {
+                    taskDiv.textContent = 'Click to add task';
+                    block.className = 'time-block flex items-center p-3 border-b hover:bg-gray-50 cursor-pointer rounded';
+                }
+            });
+        }
+
+        function openModal(hour, minute) {
+            const modal = document.getElementById('modal');
+            const timeString = formatTime(hour, minute);
+            selectedTimeSlot = `${hour}-${minute}`;
+            
+            document.getElementById('modalTime').value = timeString;
+            
+            const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+            const dateKey = getDateKey();
+            const event = events[dateKey]?.[selectedTimeSlot];
+            
+            if (event) {
+                document.getElementById('modalTask').value = event.task;
+                document.getElementById('modalCategory').value = event.category;
+                document.getElementById('modalDuration').value = event.duration || '1';
+                document.getElementById('modalRecurring').checked = event.recurring || false;
+            } else {
+                document.getElementById('modalTask').value = '';
+                document.getElementById('modalCategory').value = 'work';
+                document.getElementById('modalDuration').value = '1';
+                document.getElementById('modalRecurring').checked = false;
+            }
+            
+            updateEndTime();
+            modal.classList.remove('hidden');
+            document.getElementById('modalTask').focus();
+        }
+
+        function updateEndTime() {
+            const [hour, minute] = selectedTimeSlot.split('-').map(Number);
+            const duration = parseInt(document.getElementById('modalDuration').value);
+            const totalMinutes = (hour * 60 + minute) + (duration * 15);
+            const endHour = Math.floor(totalMinutes / 60) % 24;
+            const endMinute = totalMinutes % 60;
+            
+            document.getElementById('endTimeDisplay').textContent = 
+                `Ends at: ${formatTime(endHour, endMinute)}`;
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            selectedTimeSlot = null;
+        }
+
+        function saveEvent() {
+            const task = document.getElementById('modalTask').value.trim();
+            if (!task) {
+                alert('Please enter a task description');
+                return;
+            }
+            
+            const category = document.getElementById('modalCategory').value;
+            const duration = parseInt(document.getElementById('modalDuration').value);
+            const recurring = document.getElementById('modalRecurring').checked;
+            
+            if (recurring) {
+                saveRecurringEvent(task, category, duration);
+            } else {
+                const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+                const dateKey = getDateKey();
+                
+                if (!events[dateKey]) {
+                    events[dateKey] = {};
+                }
+                
+                events[dateKey][selectedTimeSlot] = { task, category, duration };
+                
+                if (duration > 1) {
+                    const [hour, minute] = selectedTimeSlot.split('-').map(Number);
+                    for (let i = 1; i < duration; i++) {
+                        const totalMinutes = (hour * 60 + minute) + (i * 15);
+                        const blockHour = Math.floor(totalMinutes / 60) % 24;
+                        const blockMinute = totalMinutes % 60;
+                        const blockId = `${blockHour}-${blockMinute}`;
+                        events[dateKey][blockId] = { 
+                            task: `↳ ${task}`, 
+                            category, 
+                            duration: 0,
+                            continued: true 
+                        };
+                    }
+                }
+                
+                localStorage.setItem('plannerEvents', JSON.stringify(events));
+            }
+            
+            closeModal();
+            loadEvents();
+            updateDailyStats();
+            if (currentView === 'weekly') {
+                generateWeeklyView();
+            }
+        }
+
+        function saveRecurringEvent(task, category, duration) {
+            const recurringEvents = JSON.parse(localStorage.getItem('recurringEvents') || '[]');
+            recurringEvents.push({
+                timeSlot: selectedTimeSlot,
+                task,
+                category,
+                duration
+            });
+            localStorage.setItem('recurringEvents', JSON.stringify(recurringEvents));
+        }
+
+        function deleteEvent() {
+            const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+            const dateKey = getDateKey();
+            
+            if (events[dateKey] && events[dateKey][selectedTimeSlot]) {
+                const duration = events[dateKey][selectedTimeSlot].duration || 1;
+                
+                delete events[dateKey][selectedTimeSlot];
+                
+                if (duration > 1) {
+                    const [hour, minute] = selectedTimeSlot.split('-').map(Number);
+                    for (let i = 1; i < duration; i++) {
+                        const totalMinutes = (hour * 60 + minute) + (i * 15);
+                        const blockHour = Math.floor(totalMinutes / 60) % 24;
+                        const blockMinute = totalMinutes % 60;
+                        const blockId = `${blockHour}-${blockMinute}`;
+                        delete events[dateKey][blockId];
+                    }
+                }
+                
+                localStorage.setItem('plannerEvents', JSON.stringify(events));
+            }
+            
+            closeModal();
+            loadEvents();
+            updateDailyStats();
+            if (currentView === 'weekly') {
+                generateWeeklyView();
+            }
+        }
+
+        function changeDay(offset) {
+            if (offset === 0) {
+                currentDate = new Date();
+            } else {
+                currentDate.setDate(currentDate.getDate() + offset);
+            }
+            updateDateDisplay();
+            loadEvents();
+            loadNotes();
+            updateDailyStats();
+            loadSection('gratitude');
+            loadSection('affirmations');
+            loadTodoList();
+            loadPriorities();
+            loadHabits();
+            loadReflections();
+            loadDayRating();
+            if (currentView === 'weekly') {
+                generateWeeklyView();
+            }
+        }
+
+        function updateDailyStats() {
+            const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+            const dateKey = getDateKey();
+            const todayEvents = events[dateKey] || {};
+            
+            const eventCount = Object.values(todayEvents).filter(e => !e.continued).length;
+            
+            let totalBlocks = 0;
+            Object.values(todayEvents).forEach(event => {
+                if (!event.continued) {
+                    totalBlocks += event.duration || 1;
+                }
+            });
+            
+            const totalHours = Math.floor(totalBlocks / 4);
+            const totalMinutes = (totalBlocks % 4) * 15;
+            
+            let statsText = `${eventCount} event${eventCount !== 1 ? 's' : ''}`;
+            if (totalBlocks > 0) {
+                statsText += ` • ${totalHours}h ${totalMinutes}m scheduled`;
+            }
+            
+            document.getElementById('dailyStats').textContent = statsText;
+        }
+
+        function toggleView() {
+            const dailyView = document.getElementById('dailyView');
+            const weeklyView = document.getElementById('weeklyView');
+            const toggleBtn = document.getElementById('viewToggle');
+            
+            if (currentView === 'daily') {
+                currentView = 'weekly';
+                dailyView.classList.add('hidden');
+                weeklyView.classList.remove('hidden');
+                toggleBtn.textContent = '📅 Daily';
+                generateWeeklyView();
+            } else {
+                currentView = 'daily';
+                dailyView.classList.remove('hidden');
+                weeklyView.classList.add('hidden');
+                toggleBtn.textContent = '📅 Weekly';
+            }
+        }
+
+        function generateWeeklyView() {
+            const weekGrid = document.getElementById('weekGrid');
+            weekGrid.innerHTML = '';
+            
+            const startOfWeek = new Date(currentDate);
+            startOfWeek.setDate(currentDate.getDate() - currentDate.getDay());
+            
+            const events = JSON.parse(localStorage.getItem('plannerEvents') || '{}');
+            
+            for (let i = 0; i < 7; i++) {
+                const day = new Date(startOfWeek);
+                day.setDate(startOfWeek.getDate() + i);
+                const dateKey = day.toISOString().split('T')[0];
+                const dayEvents = events[dateKey] || {};
+                
+                const isToday = dateKey === new Date().toISOString().split('T')[0];
+                
+                const dayColumn = document.createElement('div');
+                dayColumn.className = `border rounded-lg p-3 ${isToday ? 'bg-blue-50 border-blue-300' : 'bg-white'}`;
+                
+                const dayName = day.toLocaleDateString('en-US', { weekday: 'short' });
+                const dayNumber = day.getDate();
+                
+                let eventsList = '';
+                const actualEvents = Object.entries(dayEvents).filter(([_, e]) => !e.continued);
+                
+                actualEvents.forEach(([time, event]) => {
+                    eventsList += `
+                        <div class="text-xs p-2 mb-1 rounded ${categoryColors[event.category]} border-l-2">
+                            <div class="font-semibold">${time.split('-').map(t => parseInt(t)).join(':').replace(/^(\d+):(\d+)$/, (_, h, m) => formatTime(parseInt(h), parseInt(m)).split(' ')[0])}</div>
+                            <div class="truncate">${event.task}</div>
+                        </div>
+                    `;
+                });
+                
+                if (!eventsList) {
+                    eventsList = '<div class="text-xs text-gray-400 italic">No events</div>';
+                }
+                
+                dayColumn.innerHTML = `
+                    <div class="font-bold text-center mb-2 ${isToday ? 'text-blue-600' : 'text-gray-700'}">
+                        ${dayName}<br>
+                        <span class="text-2xl">${dayNumber}</span>
+                    </div>
+                    <div class="space-y-1 max-h-96 overflow-y-auto">
+                        ${eventsList}
+                    </div>
+                `;
+                
+                weekGrid.appendChild(dayColumn);
+            }
+        }
+
+        function saveNotes() {
+            const notes = document.getElementById('dailyNotes').value;
+            const allNotes = JSON.parse(localStorage.getItem('plannerNotes') || '{}');
+            const dateKey = getDateKey();
+            
+            allNotes[dateKey] = notes;
+            localStorage.setItem('plannerNotes', JSON.stringify(allNotes));
+        }
+
+        function loadNotes() {
+            const allNotes = JSON.parse(localStorage.getItem('plannerNotes') || '{}');
+            const dateKey = getDateKey();
+            document.getElementById('dailyNotes').value = allNotes[dateKey] || '';
+        }
+
+        function saveSection(sectionName) {
+            const content = document.getElementById(sectionName).value;
+            const allData = JSON.parse(localStorage.getItem(`planner_${sectionName}`) || '{}');
+            const dateKey = getDateKey();
+            
+            allData[dateKey] = content;
+            localStorage.setItem(`planner_${sectionName}`, JSON.stringify(allData));
+        }
+
+        function loadSection(sectionName) {
+            const allData = JSON.parse(localStorage.getItem(`planner_${sectionName}`) || '{}');
+            const dateKey = getDateKey();
+            const element = document.getElementById(sectionName);
+            if (element) {
+                element.value = allData[dateKey] || '';
+            }
+        }
+
+        function loadTodoList() {
+            const allTodos = JSON.parse(localStorage.getItem('planner_todos') || '{}');
+            const dateKey = getDateKey();
+            const todos = allTodos[dateKey] || [];
+            
+            const container = document.getElementById('todoList');
+            container.innerHTML = '';
+            
+            if (todos.length === 0) {
+                for (let i = 0; i < 10; i++) {
+                    createTodoElement('', i);
+                }
+            } else {
+                todos.forEach((todo, index) => {
+                    createTodoElement(todo.text, index, todo.completed);
+                });
+            }
+        }
+
+        function createTodoElement(text = '', index, completed = false) {
+            const container = document.getElementById('todoList');
+            const todoDiv = document.createElement('div');
+            todoDiv.className = 'flex items-center gap-2';
+            
+            todoDiv.innerHTML = `
+                <input 
+                    type="checkbox" 
+                    ${completed ? 'checked' : ''}
+                    onchange="toggleTodo(${index})"
+                    class="w-4 h-4 text-blue-500 rounded focus:ring-2 focus:ring-blue-500"
+                >
+                <input 
+                    type="text" 
+                    value="${text}"
+                    placeholder="${index + 1}. Add task..."
+                    onchange="updateTodo(${index}, this.value)"
+                    class="flex-1 p-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm ${completed ? 'line-through text-gray-400' : ''}"
+                >
+            `;
+            
+            container.appendChild(todoDiv);
+        }
+
+        function addTodoItem() {
+            const allTodos = JSON.parse(localStorage.getItem('planner_todos') || '{}');
+            const dateKey = getDateKey();
+            const todos = allTodos[dateKey] || [];
+            
+            todos.push({ text: '', completed: false });
+            allTodos[dateKey] = todos;
+            localStorage.setItem('planner_todos', JSON.stringify(allTodos));
+            
+            loadTodoList();
+        }
+
+        function updateTodo(index, text) {
+            const allTodos = JSON.parse(localStorage.getItem('planner_todos') || '{}');
+            const dateKey = getDateKey();
+            const todos = allTodos[dateKey] || [];
+            
+            while (todos.length <= index) {
+                todos.push({ text: '', completed: false });
+            }
+            
+            todos[index].text = text;
+            allTodos[dateKey] = todos;
+            localStorage.setItem('planner_todos', JSON.stringify(allTodos));
+        }
+
+        function toggleTodo(index) {
+            const allTodos = JSON.parse(localStorage.getItem('planner_todos') || '{}');
+            const dateKey = getDateKey();
+            const todos = allTodos[dateKey] || [];
+            
+            if (todos[index]) {
+                todos[index].completed = !todos[index].completed;
+                allTodos[dateKey] = todos;
+                localStorage.setItem('planner_todos', JSON.stringify(allTodos));
+                loadTodoList();
+            }
+        }
+
+        function savePriority(num) {
+            const value = document.getElementById(`priority${num}`).value;
+            const allPriorities = JSON.parse(localStorage.getItem('planner_priorities') || '{}');
+            const dateKey = getDateKey();
+            
+            if (!allPriorities[dateKey]) {
+                allPriorities[dateKey] = {};
+            }
+            
+            allPriorities[dateKey][`priority${num}`] = value;
+            localStorage.setItem('planner_priorities', JSON.stringify(allPriorities));
+        }
+
+        function loadPriorities() {
+            const allPriorities = JSON.parse(localStorage.getItem('planner_priorities') || '{}');
+            const dateKey = getDateKey();
+            const priorities = allPriorities[dateKey] || {};
+            
+            for (let i = 1; i <= 3; i++) {
+                const element = document.getElementById(`priority${i}`);
+                if (element) {
+                    element.value = priorities[`priority${i}`] || '';
+                }
+            }
+        }
+
+        function loadHabits() {
+            const allHabits = JSON.parse(localStorage.getItem('planner_habits') || '{}');
+            const habitList = allHabits.habits || defaultHabits;
+            const dateKey = getDateKey();
+            const completedHabits = allHabits[dateKey] || [];
+            
+            const container = document.getElementById('habitTracker');
+            container.innerHTML = '';
+            
+            habitList.forEach((habit, index) => {
+                const habitDiv = document.createElement('div');
+                habitDiv.className = 'flex items-center justify-between gap-2';
+                
+                const isCompleted = completedHabits.includes(index);
+                
+                habitDiv.innerHTML = `
+                    <span class="text-sm flex-1">${habit}</span>
+                    <div class="habit-dot ${isCompleted ? 'completed' : 'incomplete'}" onclick="toggleHabit(${index})"></div>
+                `;
+                
+                container.appendChild(habitDiv);
+            });
+        }
+
+        function toggleHabit(index) {
+            const allHabits = JSON.parse(localStorage.getItem('planner_habits') || '{}');
+            const dateKey = getDateKey();
+            const completedHabits = allHabits[dateKey] || [];
+            
+            const habitIndex = completedHabits.indexOf(index);
+            if (habitIndex > -1) {
+                completedHabits.splice(habitIndex, 1);
+            } else {
+                completedHabits.push(index);
+            }
+            
+            allHabits[dateKey] = completedHabits;
+            localStorage.setItem('planner_habits', JSON.stringify(allHabits));
+            loadHabits();
+        }
+
+        function addHabit() {
+            const habitName = prompt('Enter new habit name:');
+            if (habitName) {
+                const allHabits = JSON.parse(localStorage.getItem('planner_habits') || '{}');
+                const habitList = allHabits.habits || defaultHabits;
+                habitList.push(habitName);
+                allHabits.habits = habitList;
+                localStorage.setItem('planner_habits', JSON.stringify(allHabits));
+                loadHabits();
+            }
+        }
+
+        function saveReflection(type) {
+            const content = document.getElementById(type === 'wins' ? 'todayWins' : 'todayLessons').value;
+            const allReflections = JSON.parse(localStorage.getItem('planner_reflections') || '{}');
+            const dateKey = getDateKey();
+            
+            if (!allReflections[dateKey]) {
+                allReflections[dateKey] = {};
+            }
+            
+            allReflections[dateKey][type] = content;
+            localStorage.setItem('planner_reflections', JSON.stringify(allReflections));
+        }
+
+        function loadReflections() {
+            const allReflections = JSON.parse(localStorage.getItem('planner_reflections') || '{}');
+            const dateKey = getDateKey();
+            const reflections = allReflections[dateKey] || {};
+            
+            document.getElementById('todayWins').value = reflections.wins || '';
+            document.getElementById('todayLessons').value = reflections.lessons || '';
+        }
+
+        function saveDayRating() {
+            const rating = document.getElementById('dayRating').value;
+            document.getElementById('ratingValue').textContent = rating;
+            
+            const allRatings = JSON.parse(localStorage.getItem('planner_ratings') || '{}');
+            const dateKey = getDateKey();
+            allRatings[dateKey] = rating;
+            localStorage.setItem('planner_ratings', JSON.stringify(allRatings));
+        }
+
+        function loadDayRating() {
+            const allRatings = JSON.parse(localStorage.getItem('planner_ratings') || '{}');
+            const dateKey = getDateKey();
+            const rating = allRatings[dateKey] || 5;
+            
+            document.getElementById('dayRating').value = rating;
+            document.getElementById('ratingValue').textContent = rating;
+        }
+
+        function saveWeeklyReview(type) {
+            const fieldMap = {
+                wins: 'weeklyWins',
+                improve: 'weeklyImprove',
+                focus: 'weeklyFocus'
+            };
+            
+            const content = document.getElementById(fieldMap[type]).value;
+            const allReviews = JSON.parse(localStorage.getItem('planner_weekly_review') || '{}');
+            const weekKey = getWeekKey();
+            
+            if (!allReviews[weekKey]) {
+                allReviews[weekKey] = {};
+            }
+            
+            allReviews[weekKey][type] = content;
+            localStorage.setItem('planner_weekly_review', JSON.stringify(allReviews));
+        }
+
+        function loadWeeklyReview() {
+            const allReviews = JSON.parse(localStorage.getItem('planner_weekly_review') || '{}');
+            const weekKey = getWeekKey();
+            const review = allReviews[weekKey] || {};
+            
+            document.getElementById('weeklyWins').value = review.wins || '';
+            document.getElementById('weeklyImprove').value = review.improve || '';
+            document.getElementById('weeklyFocus').value = review.focus || '';
+        }
+
+        // Pomodoro Timer Functions
+        function openPomodoroTimer() {
+            document.getElementById('pomodoroModal').classList.remove('hidden');
+        }
+
+        function closePomodoroTimer() {
+            document.getElementById('pomodoroModal').classList.add('hidden');
+            pauseTimer();
+        }
+
+        function setTimerMode(mode) {
+            timerMode = mode;
+            pauseTimer();
+            
+            if (mode === 'pomodoro') {
+                timerSeconds = 1500; // 25 minutes
+                document.getElementById('timerStatus').textContent = 'Focus Time';
+            } else if (mode === 'short') {
+                timerSeconds = 300; // 5 minutes
+                document.getElementById('timerStatus').textContent = 'Short Break';
+            } else if (mode === 'long') {
+                timerSeconds = 900; // 15 minutes
+                document.getElementById('timerStatus').textContent = 'Long Break';
+            }
+            
+            updateTimerDisplay();
+        }
+
+        function startTimer() {
+            if (!timerRunning) {
+                timerRunning = true;
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                    
+                    if (timerSeconds <= 0) {
+                        pauseTimer();
+                        showNotification('Timer Complete!', `Your ${timerMode} session is finished.`);
+                        playTimerSound();
+                    }
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            timerRunning = false;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            setTimerMode(timerMode);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerSeconds / 60);
+            const seconds = timerSeconds % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function playTimerSound() {
+            // Simple beep using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Update day rating display
+        document.getElementById('dayRating').addEventListener('input', function() {
+            document.getElementById('ratingValue').textContent = this.value;
+        });
+
+        // Close modals when clicking outside
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        document.getElementById('pomodoroModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePomodoroTimer();
+            }
+        });
+
+        // Initialize on load
+        initPlanner();
+    </script>
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    });
+  }
+  </script>
+</body>
+</html>
